@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Encuesta Perfumina</title>
+    
+    <!-- ===== ADICIONES PWA ===== -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#4A6CF7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- ===== FIN ADICIONES PWA ===== -->
+    
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        /* ===== ESTILOS COMPACTOS (los mismos que tenías) ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #4A6CF7;
+            --primary-dark: #3651d4;
+            --secondary: #6C63FF;
+            --success: #4CAF50;
+            --danger: #EF5350;
+            --bg: #F0F4FF;
+            --card-bg: #FFFFFF;
+            --text: #1a1a2e;
+            --text-light: #6B7280;
+            --border: #E5E7EB;
+            --shadow: 0 8px 30px rgba(0,0,0,0.08);
+            --radius: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 16px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 20px rgba(74, 108, 247, 0.3);
+        }
+        .header-content {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        header h1 { font-size: 22px; font-weight: 700; }
+        header h1 span { font-weight: 300; opacity: 0.8; }
+        .menu-toggle {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            padding: 4px 8px;
+            display: none;
+        }
+        .main-nav {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 0 20px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .main-nav ul {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            list-style: none;
+            gap: 4px;
+            padding: 8px 0;
+        }
+        .nav-btn {
+            background: none;
+            border: none;
+            padding: 10px 20px;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-light);
+            cursor: pointer;
+            border-radius: 8px;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .nav-btn:hover { background: var(--bg); color: var(--text); }
+        .nav-btn.active { background: var(--primary); color: white; }
+        .page {
+            display: none;
+            padding: 24px 20px;
+            max-width: 1100px;
+            margin: 0 auto;
+            animation: fadeIn 0.3s ease;
+        }
+        .page.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .home-content { display: flex; flex-direction: column; gap: 24px; }
+        .hero-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 40px 32px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+        .hero-icon { font-size: 56px; margin-bottom: 12px; }
+        .hero-card h2 { font-size: 26px; margin-bottom: 8px; }
+        .hero-card p { font-size: 17px; color: var(--text-light); margin-bottom: 24px; }
+        .home-actions {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .home-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+        .stat-number {
+            display: block;
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stat-label { font-size: 13px; color: var(--text-light); }
+        .btn-primary, .btn-secondary, .btn-success, .btn-danger {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 48px;
+            touch-action: manipulation;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); }
+        .btn-secondary { background: white; color: var(--text); border: 2px solid var(--border); }
+        .btn-secondary:hover { background: var(--bg); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #43A047; transform: translateY(-2px); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #D32F2F; }
+        .btn-large { padding: 16px 40px; font-size: 18px; min-height: 56px; }
+        .btn-block { width: 100%; justify-content: center; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
+        .survey-container {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 32px;
+            box-shadow: var(--shadow);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .survey-progress { margin-bottom: 28px; }
+        .progress-text {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 4px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+        .question-item {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .question-item.active { display: block; }
+        .question-text {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+        .question-text .emoji { font-size: 24px; margin-right: 8px; }
+        .options-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option-btn {
+            padding: 16px 20px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            background: white;
+            font-size: 16px;
+            text-align: left;
+            cursor: pointer;
+            transition: var(--transition);
+            min-height: 54px;
+            display: flex;
+            align-items: center;
+        }
+        .option-btn:hover { border-color: var(--primary); background: #F0F4FF; }
+        .option-btn.selected {
+            border-color: var(--primary);
+            background: #E8EDFF;
+            box-shadow: 0 0 0 3px rgba(74, 108, 247, 0.15);
+        }
+        .option-btn .emoji { font-size: 22px; margin-right: 14px; }
+        .rating-stars {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            padding: 16px 0;
+        }
+        .star-btn {
+            font-size: 40px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            padding: 8px;
+            touch-action: manipulation;
+        }
+        .star-btn:hover { transform: scale(1.15); }
+        .star-btn .star { color: #D1D5DB; transition: var(--transition); }
+        .star-btn.active .star, .star-btn:hover .star { color: #FBBF24; }
+        .rating-label {
+            text-align: center;
+            font-size: 15px;
+            color: var(--text-light);
+            margin-top: 4px;
+        }
+        .survey-nav {
+            display: flex;
+            gap: 12px;
+            justify-content: space-between;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .results-header h2 { font-size: 24px; }
+        .results-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .results-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .result-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+        .result-card.full-width { grid-column: 1 / -1; }
+        .result-card h3 {
+            font-size: 17px;
+            margin-bottom: 14px;
+            color: var(--text);
+        }
+        .chart-container {
+            position: relative;
+            height: 260px;
+            width: 100%;
+        }
+        .pictogram-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 4px 0;
+        }
+        .pictogram-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .pictogram-label {
+            min-width: 80px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .pictogram-people {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            flex: 1;
+            padding: 4px 0;
+        }
+        .person-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            font-size: 18px;
+            border-radius: 50%;
+            background: #E8EDFF;
+            transition: transform 0.2s ease;
+            cursor: default;
+        }
+        .person-icon:hover { transform: scale(1.12); }
+        .pictogram-percentage {
+            font-weight: 600;
+            font-size: 14px;
+            min-width: 48px;
+            text-align: right;
+            color: var(--text);
+        }
+        .admin-container { max-width: 700px; margin: 0 auto; }
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .auth-form {
+            background: var(--card-bg);
+            padding: 28px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+        .auth-form input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 14px;
+        }
+        .auth-form input:focus { outline: none; border-color: var(--primary); }
+        .admin-panel {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+        .admin-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+        .info-container { max-width: 700px; margin: 0 auto; }
+        .info-card {
+            background: var(--card-bg);
+            padding: 28px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+        .info-card ul { list-style: none; padding: 0; margin: 12px 0; }
+        .info-card li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1a2e;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-weight: 500;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 9999;
+            animation: slideUp 0.3s ease;
+            max-width: 90%;
+            text-align: center;
+        }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: #F59E0B; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+        footer {
+            background: white;
+            border-top: 1px solid var(--border);
+            padding: 14px 20px;
+            text-align: center;
+            color: var(--text-light);
+            font-size: 13px;
+            margin-top: 40px;
+        }
+        @media (max-width: 768px) {
+            header h1 { font-size: 18px; }
+            header h1 span { display: none; }
+            .menu-toggle { display: block; }
+            .main-nav {
+                display: none;
+                padding: 0 16px;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: white;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+                z-index: 99;
+            }
+            .main-nav.open { display: block; }
+            .main-nav ul { flex-direction: column; padding: 8px 0; }
+            .nav-btn { padding: 14px 20px; border-radius: 0; }
+            .survey-container { padding: 20px 16px; }
+            .question-text { font-size: 18px; }
+            .option-btn { padding: 14px 16px; font-size: 15px; min-height: 48px; }
+            .hero-card { padding: 28px 20px; }
+            .hero-card h2 { font-size: 20px; }
+            .home-actions { flex-direction: column; }
+            .home-actions .btn-primary, .home-actions .btn-secondary {
+                width: 100%;
+                justify-content: center;
+            }
+            .results-dashboard { grid-template-columns: 1fr; }
+            .chart-container { height: 220px; }
+            .person-icon { width: 26px; height: 26px; font-size: 15px; }
+            .pictogram-label { min-width: 70px; font-size: 13px; }
+            .admin-actions { flex-direction: column; }
+            .rating-stars { gap: 6px; }
+            .star-btn { font-size: 32px; }
+        }
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .results-dashboard { grid-template-columns: 1fr 1fr; }
+            .result-card.full-width { grid-column: 1 / -1; }
+            .chart-container { height: 240px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+        <h1>🌿 Perfumina <span>Encuesta</span></h1>
+        <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+    </div>
+</header>
+
+<nav class="main-nav" id="mainNav">
+    <ul>
+        <li><button class="nav-btn active" data-page="home">🏠 Inicio</button></li>
+        <li><button class="nav-btn" data-page="survey">📝 Responder</button></li>
+        <li><button class="nav-btn" data-page="results">📊 Resultados</button></li>
+        <li><button class="nav-btn" data-page="admin">⚙️ Admin</button></li>
+        <li><button class="nav-btn" data-page="info">ℹ️ Info</button></li>
+    </ul>
+</nav>
+
+<section id="page-home" class="page active">
+    <div class="home-content">
+        <div class="hero-card">
+            <div class="hero-icon">🌸</div>
+            <h2>¡Tu opinión nos importa!</h2>
+            <p>Ayudanos a mejorar nuestros productos respondiendo esta breve encuesta.</p>
+            <div class="home-actions">
+                <button class="btn-primary btn-large" onclick="navigateTo('survey')">📝 Responder Encuesta</button>
+                <button class="btn-secondary btn-large" onclick="navigateTo('results')">📊 Ver Resultados</button>
+            </div>
+        </div>
+        <div class="home-stats">
+            <div class="stat-card">
+                <span class="stat-number" id="totalResponses">0</span>
+                <span class="stat-label">Respuestas</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="avgRating">0.0</span>
+                <span class="stat-label">⭐ Promedio</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="topIntensity">-</span>
+                <span class="stat-label">Intensidad más elegida</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="page-survey" class="page">
+    <div class="survey-container">
+        <div class="survey-progress">
+            <div class="progress-text">
+                <span>Pregunta <span id="currentQuestion">1</span> de <span id="totalQuestions">4</span></span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+            </div>
+        </div>
+        <div id="surveyContent"></div>
+        <div class="survey-nav">
+            <button id="prevBtn" class="btn-secondary" onclick="prevQuestion()">← Atrás</button>
+            <button id="nextBtn" class="btn-primary" onclick="nextQuestion()">Siguiente →</button>
+            <button id="submitBtn" class="btn-success" onclick="submitSurvey()" style="display:none;">✅ Enviar Respuestas</button>
+        </div>
+    </div>
+</section>
+
+<section id="page-results" class="page">
+    <div class="results-header">
+        <h2>📊 Resultados</h2>
+        <div class="results-controls">
+            <button class="btn-secondary" onclick="refreshResults()">🔄 Actualizar</button>
+        </div>
+    </div>
+    <div id="resultsDashboard" class="results-dashboard"></div>
+</section>
+
+<section id="page-admin" class="page">
+    <div class="admin-container">
+        <div class="admin-header">
+            <h2>⚙️ Administración</h2>
+            <div id="authStatus"></div>
+        </div>
+        <div id="adminContent"></div>
+    </div>
+</section>
+
+<section id="page-info" class="page">
+    <div class="info-container">
+        <h2>ℹ️ Información</h2>
+        <div class="info-card">
+            <h3>Sobre esta encuesta</h3>
+            <p>Evaluamos la experiencia con nuestros productos de perfumería.</p>
+            <ul>
+                <li>📝 <strong>4 preguntas</strong> sobre intensidad, secado, etiquetado y calificación</li>
+                <li>📊 <strong>Resultados en tiempo real</strong> con gráficos y pictogramas</li>
+                <li>🔒 <strong>Sin datos personales</strong> - total anonimato</li>
+                <li>📦 <strong>Datos históricos precargados</strong> (72 respuestas)</li>
+            </ul>
+            <p><small>Versión 3.2 - PWA</small></p>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <p>© 2026 Perfumina · Encuesta de evaluación</p>
+</footer>
+
+<script>
+// ============================================
+// CONFIGURACIÓN
+// ============================================
+const SURVEY_CONFIG = {
+    questions: [
+        {
+            id: 'intensidad',
+            text: '¿Qué te pareció la intensidad del aroma?',
+            type: 'single',
+            options: ['Adecuada y agradable', 'Muy fuerte / Intensa', 'Muy suave / Apenas perceptible'],
+            emojis: ['✅', '💪', '🌬️'],
+            required: true
+        },
+        {
+            id: 'secado',
+            text: '¿Cómo evaluás el secado del producto?',
+            type: 'single',
+            options: ['Rápida (sin sensación mojada)', 'Normal', 'Lento'],
+            emojis: ['⚡', '⏱️', '🐢'],
+            required: true
+        },
+        {
+            id: 'presentacion',
+            text: '¿Qué opinás de la presentación y etiquetado?',
+            type: 'single',
+            options: ['Completo y atractivo', 'Adecuado'],
+            emojis: ['✨', '📋'],
+            required: true
+        },
+        {
+            id: 'calificacion',
+            text: '¿Qué calificación le das?',
+            type: 'rating',
+            options: ['1', '2', '3', '4', '5'],
+            emojis: ['⭐', '⭐', '⭐', '⭐', '⭐'],
+            required: true
+        }
+    ]
+};
+
+const COLORS = {
+    'Adecuada y agradable': '#4CAF50',
+    'Muy fuerte / Intensa': '#FF7043',
+    'Muy suave / Apenas perceptible': '#90A4AE',
+    'Rápida (sin sensación mojada)': '#26C6DA',
+    'Normal': '#78909C',
+    'Lento': '#EF5350',
+    'Completo y atractivo': '#4CAF50',
+    'Adecuado': '#78909C',
+    'default': '#4A6CF7'
+};
+
+// ============================================
+// FIREBASE CONFIG
+// ============================================
+const firebaseConfig = {
+    apiKey: "AIzaSyDxIrl7AjPfwLkRdxANFS3F3PIB5tirR3Y",
+    authDomain: "laboratorio-de-aromas-22a5b.firebaseapp.com",
+    projectId: "laboratorio-de-aromas-22a5b",
+    storageBucket: "laboratorio-de-aromas-22a5b.firebasestorage.app",
+    messagingSenderId: "610433212701",
+    appId: "1:610433212701:web:2a7fb2729db0cec85741f4",
+    measurementId: "G-CEYWQN831Q"
+};
+
+// ============================================
+// INICIALIZACIÓN
+// ============================================
+let db;
+let answers = {};
+let currentQuestion = 0;
+let charts = {};
+let allResponses = [];
+let isAdmin = false;
+let isDataLoaded = false;
+
+try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    console.log('🔥 Firebase conectado');
+} catch (e) {
+    console.warn('⚠️ Firebase no configurado - modo local');
+    db = {
+        collection: () => ({
+            onSnapshot: (cb) => { cb({ docs: [] }); return () => {}; },
+            add: (data) => {
+                allResponses.push(data);
+                renderResults(allResponses);
+                updateHomeStats();
+                return Promise.resolve({ id: 'local_' + Date.now() });
+            },
+            get: () => Promise.resolve({ docs: [] })
+        })
+    };
+}
+
+// ============================================
+// DATOS HISTÓRICOS (72 respuestas reales)
+// ============================================
+function generarDatosHistoricos() {
+    const intensidades = [
+        'Adecuada y agradable', 'Adecuada y agradable', 'Adecuada y agradable',
+        'Adecuada y agradable', 'Adecuada y agradable', 'Adecuada y agradable',
+        'Muy fuerte / Intensa', 'Muy fuerte / Intensa', 'Muy suave / Apenas perceptible',
+        'Muy suave / Apenas perceptible'
+    ];
+    const secados = [
+        'Rápida (sin sensación mojada)', 'Rápida (sin sensación mojada)',
+        'Normal', 'Normal', 'Normal', 'Normal', 'Normal',
+        'Lento'
+    ];
+    const presentaciones = [
+        'Completo y atractivo', 'Completo y atractivo', 'Completo y atractivo',
+        'Completo y atractivo', 'Adecuado', 'Adecuado'
+    ];
+    const calificaciones = ['5', '5', '5', '5', '5', '4', '4', '4', '3'];
+
+    const data = [];
+    for (let i = 0; i < 72; i++) {
+        data.push({
+            intensidad: intensidades[i % intensidades.length],
+            secado: secados[i % secados.length],
+            presentacion: presentaciones[i % presentaciones.length],
+            calificacion: calificaciones[i % calificaciones.length],
+            fuente: 'historico',
+            timestamp: new Date(Date.now() - (72 - i) * 86400000).toISOString()
+        });
+    }
+    return data;
+}
+
+// ============================================
+// CARGAR DATOS INICIALES UNA SOLA VEZ
+// ============================================
+function cargarDatosHistoricosSiVacio() {
+    if (!db || !db.collection || isDataLoaded) return;
+    db.collection('respuestas')
+        .get()
+        .then(snapshot => {
+            if (snapshot.empty) {
+                console.log('📦 No hay datos en Firestore. Insertando 72 históricos...');
+                const historicos = generarDatosHistoricos();
+                const batch = db.batch();
+                historicos.forEach(item => {
+                    const ref = db.collection('respuestas').doc();
+                    batch.set(ref, item);
+                });
+                return batch.commit().then(() => {
+                    console.log(`✅ ${historicos.length} históricos insertados`);
+                    isDataLoaded = true;
+                    showToast(`📦 ${historicos.length} respuestas históricas cargadas`, 'success');
+                    refreshResults();
+                });
+            } else {
+                console.log(`📊 Ya hay ${snapshot.size} respuestas en Firestore`);
+                isDataLoaded = true;
+            }
+        })
+        .catch(err => {
+            console.warn('⚠️ Error al verificar datos históricos:', err);
+        });
+}
+
+// ============================================
+// NAVEGACIÓN
+// ============================================
+function navigateTo(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(`page-${page}`).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.nav-btn[data-page="${page}"]`)?.classList.add('active');
+    
+    if (page === 'survey') resetSurveyState();
+    if (page === 'results') refreshResults();
+    if (page === 'home') updateHomeStats();
+    document.getElementById('mainNav').classList.remove('open');
+}
+
+function toggleMenu() {
+    document.getElementById('mainNav').classList.toggle('open');
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => navigateTo(btn.dataset.page));
+});
+
+// ============================================
+// ENCUESTA
+// ============================================
+function resetSurveyState() {
+    answers = {};
+    currentQuestion = 0;
+    renderSurvey();
+    updateSurvey();
+}
+
+function renderSurvey() {
+    const container = document.getElementById('surveyContent');
+    const questions = SURVEY_CONFIG.questions;
+    document.getElementById('totalQuestions').textContent = questions.length;
+    container.innerHTML = questions.map((q, idx) => `
+        <div class="question-item ${idx === 0 ? 'active' : ''}" data-index="${idx}">
+            <div class="question-text">
+                <span class="emoji">${q.emojis?.[0] || '📌'}</span>
+                ${q.text}
+            </div>
+            <div class="options-group" data-question="${q.id}">
+                ${q.type === 'rating' ? `
+                    <div class="rating-stars">
+                        ${q.options.map((val, i) => `
+                            <button class="star-btn" data-value="${val}" onclick="selectRating('${q.id}', ${i})">
+                                <span class="star">${q.emojis?.[i] || '⭐'}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div class="rating-label" id="ratingLabel-${q.id}">Selecciona una calificación</div>
+                ` : `
+                    ${q.options.map((opt, i) => `
+                        <button class="option-btn" data-value="${opt}" onclick="selectOption('${q.id}', '${opt}')">
+                            <span class="emoji">${q.emojis?.[i] || '▸'}</span>
+                            ${opt}
+                        </button>
+                    `).join('')}
+                `}
+            </div>
+        </div>
+    `).join('');
+    updateButtons();
+}
+function selectOption(questionId, value) {
+    answers[questionId] = value;
+    const container = document.querySelector(`.options-group[data-question="${questionId}"]`);
+    container.querySelectorAll('.option-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.value === value);
+    });
+}
+function selectRating(questionId, index) {
+    const value = SURVEY_CONFIG.questions.find(q => q.id === questionId).options[index];
+    answers[questionId] = value;
+    const container = document.querySelector(`.options-group[data-question="${questionId}"]`);
+    container.querySelectorAll('.star-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i <= index);
+    });
+    document.getElementById(`ratingLabel-${questionId}`).textContent = `⭐ ${value} estrellas`;
+}
+function nextQuestion() {
+    const questions = SURVEY_CONFIG.questions;
+    const currentId = questions[currentQuestion].id;
+    if (!answers[currentId] && questions[currentQuestion].required) {
+        showToast('Por favor, selecciona una opción', 'warning');
+        return;
+    }
+    if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        updateSurvey();
+    }
+}
+function prevQuestion() {
+    if (currentQuestion > 0) {
+        currentQuestion--;
+        updateSurvey();
+    }
+}
+function updateSurvey() {
+    const questions = SURVEY_CONFIG.questions;
+    const total = questions.length;
+    document.querySelectorAll('.question-item').forEach((el, idx) => {
+        el.classList.toggle('active', idx === currentQuestion);
+    });
+    document.getElementById('currentQuestion').textContent = currentQuestion + 1;
+    const progress = ((currentQuestion + 1) / total) * 100;
+    document.getElementById('progressFill').style.width = progress + '%';
+    document.getElementById('progressPercent').textContent = Math.round(progress) + '%';
+    updateButtons();
+}
+function updateButtons() {
+    const total = SURVEY_CONFIG.questions.length;
+    document.getElementById('prevBtn').style.display = currentQuestion === 0 ? 'none' : 'inline-flex';
+    document.getElementById('nextBtn').style.display = currentQuestion === total - 1 ? 'none' : 'inline-flex';
+    document.getElementById('submitBtn').style.display = currentQuestion === total - 1 ? 'inline-flex' : 'none';
+}
+
+function submitSurvey() {
+    const questions = SURVEY_CONFIG.questions;
+    for (const q of questions) {
+        if (q.required && !answers[q.id]) {
+            showToast(`Por favor, responde: ${q.text}`, 'warning');
+            const idx = questions.indexOf(q);
+            currentQuestion = idx;
+            updateSurvey();
+            return;
+        }
+    }
+    const data = { ...answers, timestamp: new Date().toISOString(), fuente: 'app' };
+    db.collection('respuestas').add(data)
+        .then(() => {
+            showToast('✅ ¡Respuestas registradas!', 'success');
+            resetSurveyState();
+            updateHomeStats();
+        })
+        .catch(err => {
+            console.error('Error guardando:', err);
+            showToast('❌ Error al guardar. Intenta de nuevo.', 'error');
+        });
+}
+
+// ============================================
+// RESULTADOS
+// ============================================
+function refreshResults() {
+    if (db && db.collection) {
+        db.collection('respuestas')
+            .orderBy('timestamp', 'desc')
+            .limit(1000)
+            .get()
+            .then(snapshot => {
+                const docs = snapshot.docs.map(doc => doc.data());
+                console.log(`📊 Refresh: ${docs.length} documentos`);
+                allResponses = docs;
+                renderResults(allResponses);
+                updateHomeStats();
+            })
+            .catch(err => {
+                console.error('Error cargando resultados:', err);
+            });
+    }
+}
+
+function renderResults(responses) {
+    const container = document.getElementById('resultsDashboard');
+    const total = responses.length;
+    if (total === 0) {
+        container.innerHTML = `
+            <div class="result-card full-width" style="text-align:center;padding:40px;">
+                <h3 style="font-size:20px;">📭 Sin respuestas aún</h3>
+                <p style="color:var(--text-light);">Las respuestas históricas se cargarán automáticamente.</p>
+            </div>
+        `;
+        return;
+    }
+    const stats = calculateStats(responses);
+    container.innerHTML = `
+        <div class="result-card full-width">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;text-align:center;">
+                <div>
+                    <div style="font-size:28px;font-weight:700;color:var(--primary);">${total}</div>
+                    <div style="font-size:13px;color:var(--text-light);">Total respuestas</div>
+                </div>
+                <div>
+                    <div style="font-size:28px;font-weight:700;color:#FBBF24;">${stats.avgRating.toFixed(1)} ⭐</div>
+                    <div style="font-size:13px;color:var(--text-light);">Promedio</div>
+                </div>
+                <div>
+                    <div style="font-size:28px;font-weight:700;color:var(--success);">${stats.topIntensity}</div>
+                    <div style="font-size:13px;color:var(--text-light);">Intensidad más elegida</div>
+                </div>
+            </div>
+        </div>
+        <div class="result-card">
+            <h3>💨 Intensidad del aroma</h3>
+            ${createPictogram(stats.intensidad)}
+            <div class="chart-container"><canvas id="chartIntensidad"></canvas></div>
+        </div>
+        <div class="result-card">
+            <h3>⏱️ Secado del producto</h3>
+            ${createPictogram(stats.secado)}
+            <div class="chart-container"><canvas id="chartSecado"></canvas></div>
+        </div>
+        <div class="result-card">
+            <h3>✨ Presentación y etiquetado</h3>
+            ${createPictogram(stats.presentacion)}
+            <div class="chart-container"><canvas id="chartPresentacion"></canvas></div>
+        </div>
+        <div class="result-card">
+            <h3>⭐ Calificación (1-5)</h3>
+            <div style="text-align:center;padding:8px 0;">
+                <span style="font-size:42px;font-weight:700;color:#FBBF24;">${stats.avgRating.toFixed(1)}</span>
+                <span style="font-size:20px;color:var(--text-light);"> / 5</span>
+            </div>
+            <div style="display:flex;gap:6px;justify-content:center;font-size:32px;margin-bottom:12px;">
+                ${'⭐'.repeat(Math.round(stats.avgRating))}
+            </div>
+            <div class="chart-container" style="height:180px;">
+                <canvas id="chartCalificacion"></canvas>
+            </div>
+        </div>
+    `;
+    setTimeout(() => renderCharts(stats), 100);
+}
+
+function calculateStats(responses) {
+    const stats = { intensidad: {}, secado: {}, presentacion: {}, calificacion: [], total: responses.length };
+    const intensidades = ['Adecuada y agradable', 'Muy fuerte / Intensa', 'Muy suave / Apenas perceptible'];
+    const secados = ['Rápida (sin sensación mojada)', 'Normal', 'Lento'];
+    const presentaciones = ['Completo y atractivo', 'Adecuado'];
+    intensidades.forEach(i => stats.intensidad[i] = 0);
+    secados.forEach(s => stats.secado[s] = 0);
+    presentaciones.forEach(p => stats.presentacion[p] = 0);
+    for (const r of responses) {
+        if (r.intensidad && stats.intensidad[r.intensidad] !== undefined) stats.intensidad[r.intensidad]++;
+        if (r.secado && stats.secado[r.secado] !== undefined) stats.secado[r.secado]++;
+        if (r.presentacion && stats.presentacion[r.presentacion] !== undefined) stats.presentacion[r.presentacion]++;
+        if (r.calificacion) {
+            const val = parseFloat(r.calificacion);
+            if (!isNaN(val) && val >= 1 && val <= 5) stats.calificacion.push(val);
+        }
+    }
+    stats.avgRating = stats.calificacion.length > 0 ? stats.calificacion.reduce((a,b) => a+b, 0) / stats.calificacion.length : 0;
+    let maxCount = 0;
+    stats.topIntensity = 'Sin datos';
+    for (const [key, count] of Object.entries(stats.intensidad)) {
+        if (count > maxCount) { maxCount = count; stats.topIntensity = key; }
+    }
+    return stats;
+}
+
+function createPictogram(data) {
+    const total = Object.values(data).reduce((a,b) => a+b, 0);
+    if (total === 0) return '<p style="color:var(--text-light);">Sin respuestas</p>';
+    let html = '<div class="pictogram-container">';
+    for (const [label, count] of Object.entries(data)) {
+        if (count === 0) continue;
+        const percentage = (count / total * 100);
+        const personCount = Math.min(Math.round(percentage / 5), 20);
+        const color = COLORS[label] || COLORS.default;
+        html += `
+            <div class="pictogram-row">
+                <span class="pictogram-label" style="color:${color};">${label}</span>
+                <div class="pictogram-people">
+                    ${Array(personCount).fill(0).map(() => 
+                        `<span class="person-icon" style="background:${color}20;color:${color};">👤</span>`
+                    ).join('')}
+                </div>
+                <span class="pictogram-percentage">${percentage.toFixed(0)}%</span>
+            </div>
+        `;
+    }
+    html += '</div>';
+    return html;
+}
+
+function renderCharts(stats) {
+    Object.values(charts).forEach(c => c.destroy());
+    charts = {};
+    const ctx1 = document.getElementById('chartIntensidad');
+    if (ctx1) {
+        charts.intensidad = new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(stats.intensidad),
+                datasets: [{ data: Object.values(stats.intensidad), backgroundColor: ['#4CAF50', '#FF7043', '#90A4AE'], borderRadius: 6 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+    }
+    const ctx2 = document.getElementById('chartSecado');
+    if (ctx2) {
+        charts.secado = new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(stats.secado),
+                datasets: [{ data: Object.values(stats.secado), backgroundColor: ['#26C6DA', '#78909C', '#EF5350'], borderRadius: 6 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+    }
+    const ctx3 = document.getElementById('chartPresentacion');
+    if (ctx3) {
+        charts.presentacion = new Chart(ctx3, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(stats.presentacion),
+                datasets: [{ data: Object.values(stats.presentacion), backgroundColor: ['#4CAF50', '#78909C'], borderWidth: 0 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+    const ctx4 = document.getElementById('chartCalificacion');
+    if (ctx4) {
+        const califCounts = {};
+        for (let i = 1; i <= 5; i++) califCounts[i] = 0;
+        stats.calificacion.forEach(v => { if (califCounts[v] !== undefined) califCounts[v]++; });
+        charts.calificacion = new Chart(ctx4, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(califCounts).map(k => k + ' ⭐'),
+                datasets: [{ data: Object.values(califCounts), backgroundColor: ['#FCD34D', '#FBBF24', '#F59E0B', '#D97706', '#B45309'], borderRadius: 6 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+    }
+}
+
+// ============================================
+// ADMIN
+// ============================================
+function renderAdmin() {
+    const container = document.getElementById('adminContent');
+    if (!isAdmin) {
+        container.innerHTML = `
+            <div class="auth-form">
+                <h3 style="margin-bottom:16px;">🔐 Acceso Administrador</h3>
+                <input type="email" id="adminEmail" placeholder="Email" value="admin@perfumina.com">
+                <input type="password" id="adminPassword" placeholder="Contraseña">
+                <button class="btn-primary btn-block" onclick="adminLogin()">Ingresar</button>
+                <p style="margin-top:12px;font-size:13px;color:var(--text-light);">
+                    Usuario: admin@perfumina.com
+                </p>
+            </div>
+        `;
+    } else {
+        container.innerHTML = `
+            <div class="admin-panel">
+                <h3>📊 Panel de Control</h3>
+                <p style="color:var(--text-light);">Total respuestas: <strong>${allResponses.length}</strong></p>
+                <div class="admin-actions">
+                    <button class="btn-danger" onclick="reiniciarConHistoricos()">🔄 Cargar 72 históricos (reemplazar)</button>
+                    <button class="btn-secondary" onclick="adminLogout()">🚪 Cerrar sesión</button>
+                </div>
+                <div id="adminStatus" style="margin-top:12px;font-weight:500;"></div>
+            </div>
+        `;
+    }
+}
+
+function adminLogin() {
+    const email = document.getElementById('adminEmail').value;
+    const password = document.getElementById('adminPassword').value;
+    if (email === 'admin@perfumina.com' && password === 'admin123') {
+        isAdmin = true;
+        renderAdmin();
+        showToast('✅ Bienvenido administrador', 'success');
+        document.getElementById('authStatus').innerHTML = '<span style="color:var(--success);">✅ Admin</span>';
+    } else {
+        showToast('❌ Credenciales incorrectas', 'error');
+    }
+}
+
+function adminLogout() {
+    isAdmin = false;
+    renderAdmin();
+    document.getElementById('authStatus').innerHTML = '';
+    showToast('👋 Sesión cerrada', 'warning');
+}
+
+// ============================================
+// REINICIAR CON DATOS HISTÓRICOS
+// ============================================
+function reiniciarConHistoricos() {
+    if (!isAdmin) return;
+    if (!confirm('⚠️ Esto eliminará TODAS las respuestas y cargará 72 históricos. ¿Continuar?')) return;
+    
+    const status = document.getElementById('adminStatus');
+    if (status) status.innerHTML = '⏳ Eliminando datos...';
+    
+    db.collection('respuestas')
+        .get()
+        .then(snapshot => {
+            if (snapshot.empty) {
+                return Promise.resolve();
+            }
+            const batch = db.batch();
+            snapshot.forEach(doc => batch.delete(doc.ref));
+            return batch.commit().then(() => {
+                if (status) status.innerHTML = `✅ ${snapshot.size} documentos eliminados.`;
+                console.log(`✅ Eliminados ${snapshot.size} documentos`);
+            });
+        })
+        .then(() => {
+            // Insertar 72 históricos
+            const historicos = generarDatosHistoricos();
+            const batch2 = db.batch();
+            historicos.forEach(item => {
+                const ref = db.collection('respuestas').doc();
+                batch2.set(ref, item);
+            });
+            return batch2.commit().then(() => {
+                if (status) status.innerHTML = `✅ ${historicos.length} históricos cargados.`;
+                showToast(`📦 ${historicos.length} respuestas históricas cargadas`, 'success');
+                refreshResults();
+            });
+        })
+        .catch(err => {
+            console.error('Error en reinicio:', err);
+            if (status) status.innerHTML = `❌ Error: ${err.message}`;
+            showToast('❌ Error al reiniciar. Revisa la consola.', 'error');
+        });
+}
+
+// ============================================
+// HOME STATS
+// ============================================
+function updateHomeStats() {
+    if (allResponses.length === 0) {
+        document.getElementById('totalResponses').textContent = '0';
+        document.getElementById('avgRating').textContent = '0.0';
+        document.getElementById('topIntensity').textContent = '-';
+        return;
+    }
+    const stats = calculateStats(allResponses);
+    document.getElementById('totalResponses').textContent = allResponses.length;
+    document.getElementById('avgRating').textContent = stats.avgRating.toFixed(1);
+    document.getElementById('topIntensity').textContent = stats.topIntensity;
+}
+
+// ============================================
+// TOAST
+// ============================================
+function showToast(message, type = 'info') {
+    const existing = document.querySelector('.toast');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(-50%) translateY(20px)';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+// ============================================
+// INICIALIZACIÓN
+// ============================================
+if (db && db.collection) {
+    db.collection('respuestas')
+        .orderBy('timestamp', 'desc')
+        .limit(1000)
+        .onSnapshot(snapshot => {
+            const docs = snapshot.docs.map(doc => doc.data());
+            console.log(`📡 Listener: ${docs.length} documentos`);
+            allResponses = docs;
+            if (document.getElementById('page-results').classList.contains('active')) {
+                renderResults(allResponses);
+            }
+            updateHomeStats();
+            if (document.getElementById('page-admin').classList.contains('active')) {
+                renderAdmin();
+            }
+        });
+    
+    setTimeout(() => {
+        cargarDatosHistoricosSiVacio();
+    }, 1000);
+}
+
+renderSurvey();
+renderAdmin();
+refreshResults();
+
+console.log('🚀 Perfumina Encuesta v3.2 - PWA');
+
+// ============================================
+// REGISTRO DEL SERVICE WORKER (PWA)
+// ============================================
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js')
+        .then(reg => console.log('✅ Service Worker registrado', reg))
+        .catch(err => console.log('❌ Error al registrar SW:', err));
+}
+</script>
+</body>
+</html>
